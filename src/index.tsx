@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 import { createCliRenderer, TextAttributes } from "@opentui/core";
 import { createRoot, useRenderer, useKeyboard } from "@opentui/react";
 import { useState } from "react";

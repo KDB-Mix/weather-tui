@@ -1,11 +1,16 @@
 {
   "name": "weather-tui",
-  "module": "src/index.tsx",
+  "description": "Weather in your terminal",
+  "version": "0.1.0",
+  "license": "MIT",
+  "bin": {"weather-tui": "./dist/index.js"},
+  "files": ["dist"],
   "type": "module",
-  "private": true,
   "scripts": {
     "dev": "bun run --watch src/index.tsx",
-    "typecheck": "tsc --noEmit"
+    "build": "bun build ./src/index.tsx --outdir ./dist --target bun --packages external",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run typecheck && bun run build"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",
