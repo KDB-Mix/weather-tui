@@ -3,25 +3,18 @@ import { createCliRenderer, TextAttributes } from "@opentui/core";
 import { createRoot, useRenderer, useKeyboard } from "@opentui/react";
 import { useState } from "react";
 
-let temp: string = ""
-let temp_num = 0.0
-let windSpeed: string = ""
 let countryCode = ""
 let city = ""
-let wind_direction = ""
-let humidity = ""
-let visibility = ""
+let weather_data: Record<string, any> = {}
+let weather_data_hourly: Record<string, any> = {}
+let weather_data_hourly_units: Record<string, any> = {}
 let humidity_num = 0
 let selected_stat = 0
 
 function App() {
-  const [tempState, setTemp] = useState(temp)
-  const [windSpeedState, setWindSpeed] = useState(windSpeed)
-  const [windDirection, setWindDirection] = useState(wind_direction)
+  const [justToUpdate, setJustToUpdate] = useState(0)
   const renderer = useRenderer();
   const [debugText, setDebugText] = useState("")
-  const [humidityState, setHumidity] = useState(humidity)
-  const [visibilityState, setVisibility] = useState(visibility)
   const [selectedStat, setSelectedStat] = useState(selected_stat)
 
   function renderProgressBar(progress: number, width: number, color: string){
@@ -38,44 +31,120 @@ function App() {
   });
 
   function nullifyData(){
-    temp = ""
-    windSpeed = ""
-    wind_direction = ""
-    humidity = ""
-    visibility = ""
-    setWindSpeed(visibility)
-    setWindSpeed(humidity)
-    setWindSpeed(wind_direction)
-    setWindSpeed(windSpeed)
-    setTemp(temp)
+    weather_data = {}
+    weather_data_hourly = {}
+    setJustToUpdate(1)
   }
 
   function render_data(data: Record<string,any>){
-    temp = data["current"]["temperature_2m"] + data["current_units"]["temperature_2m"]
-    windSpeed = data["current"]["wind_speed_10m"] + " " + data["current_units"]["wind_speed_10m"]
-    wind_direction = data["current"]["wind_direction_10m"] + data["current_units"]["wind_direction_10m"]
-    humidity = data["current"]["relative_humidity_2m"] + data["current_units"]["relative_humidity_2m"]
+    weather_data["temp"] = data["current"]["temperature_2m"] + data["current_units"]["temperature_2m"]
+    weather_data["windSpeed"] = data["current"]["wind_speed_10m"] + " " + data["current_units"]["wind_speed_10m"]
+    weather_data["wind_direction"] = data["current"]["wind_direction_10m"] + data["current_units"]["wind_direction_10m"]
+    weather_data["humidity"] = data["current"]["relative_humidity_2m"] + data["current_units"]["relative_humidity_2m"]
     humidity_num = data["current"]["relative_humidity_2m"]
-    temp_num = data["current"]["temperature_2m"]
-    visibility = data["current"]["visibility"] + " " + data["current_units"]["visibility"]
-    setVisibility(visibility)
-    setHumidity(humidity)
-    setWindDirection(wind_direction)
-    setWindSpeed(windSpeed)
-    setTemp(temp)
+    weather_data["visibility"] = data["current"]["visibility"] + " " + data["current_units"]["visibility"]
+    weather_data_hourly = structuredClone(data["hourly"])
+    weather_data_hourly_units = structuredClone(data["hourly_units"])
+    setDebugText(JSON.stringify(weather_data_hourly))
+    setJustToUpdate(2)
   }
 
   function handle_stats_rendering(){
-    if (!temp) return (<text></text>)
+    if (Object.keys(weather_data).length == 0) return (<text></text>)
+    let stats_hourly = []
+    const times = weather_data_hourly["time"].slice(24)
     switch (selected_stat){
       case 0:
+        for (let i = 0; i < 24; i++){
+          stats_hourly.push(
+            <text>{times[i].slice(-5) + ": " + (weather_data_hourly["temperature_2m"][i] + weather_data_hourly_units["temperature_2m"])}</text>
+          )
+        }
         return(
-          <box marginTop={1}>
+          <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
+            <box borderStyle="rounded" padding={1} height={5}>
+              <text>{"Current: " + weather_data["temp"]}</text>
+            </box>
             <box borderStyle="rounded" padding={1}>
-              <text>{"Temperature: " + temp}</text>
+              <text>Per hour:</text>
+              {stats_hourly}
             </box>
           </box>
         )
+
+      case 1:
+        for (let i = 0; i < 24; i++){
+          stats_hourly.push(
+            <text>{times[i].slice(-5) + ": " + (weather_data_hourly["wind_speed_10m"][i] + " " + weather_data_hourly_units["wind_speed_10m"])}</text>
+          )
+        }
+        return(
+          <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
+            <box borderStyle="rounded" padding={1} height={5}>
+              <text>{"Current: " + weather_data["windSpeed"]}</text>
+            </box>
+            <box borderStyle="rounded" padding={1}>
+              <text>Per hour:</text>
+              {stats_hourly}
+            </box>
+          </box>
+        )
+
+      case 2:
+        for (let i = 0; i < 24; i++){
+          stats_hourly.push(
+            <text>{times[i].slice(-5) + ": " + (weather_data_hourly["wind_direction_10m"][i] + weather_data_hourly_units["wind_direction_10m"])}</text>
+          )
+        }
+        return(
+          <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
+            <box borderStyle="rounded" padding={1} height={5}>
+              <text>{"Current: " + weather_data["wind_direction"]}</text>
+            </box>
+            <box borderStyle="rounded" padding={1}>
+              <text>Per hour:</text>
+              {stats_hourly}
+            </box>
+          </box>
+        )
+
+      case 3:
+        for (let i = 0; i < 24; i++){
+          stats_hourly.push(
+            <text>{times[i].slice(-5) + ": " + (weather_data_hourly["relative_humidity_2m"][i] + weather_data_hourly_units["relative_humidity_2m"])}</text>
+          )
+        }
+        return(
+          <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
+            <box borderStyle="rounded" padding={1} height={5}>
+              <text>{"Current: " + weather_data["humidity"]}</text>
+              {renderProgressBar(humidity_num/100, 10, "white")}
+            </box>
+            <box borderStyle="rounded" padding={1}>
+              <text>Per hour:</text>
+              {stats_hourly}
+            </box>
+          </box>
+        )
+
+      case 4:
+        for (let i = 0; i < 24; i++){
+          stats_hourly.push(
+            <text>{times[i].slice(-5) + ": " + (weather_data_hourly["visibility"][i] + weather_data_hourly_units["visibility"])}</text>
+          )
+        }
+        return(
+          <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
+            <box borderStyle="rounded" padding={1} height={6} width={14}>
+              <text>{"Current: " + weather_data["visibility"]}</text>
+            </box>
+            <box borderStyle="rounded" padding={1}>
+              <text>Per hour:</text>
+              {stats_hourly}
+            </box>
+          </box>
+        )
+
       default:
         return(<text></text>)
     }
@@ -84,6 +153,7 @@ function App() {
   return (
     <box alignItems="center" justifyContent="center" flexGrow={1}>
       <box width={20} borderStyle="rounded" padding={1}>
+        {/* <text>{debugText}</text> */}
         <input placeholder="Your city*" focused onChange={(new_value) => {
           city = new_value
           if(city == "") return nullifyData()
@@ -121,9 +191,12 @@ function App() {
         }}/>
       </box>
       <box position="absolute" left={0} top={0}>
-        <select width={15} height={100} options={[
+        <select width={20} height={100} options={[
           {name: "Temperature", description: ""},
-          {name: "Wind speed", description: ""}
+          {name: "Wind speed", description: ""},
+          {name: "Wind direction", description: ""},
+          {name: "Humidity", description: ""},
+          {name: "Visibility", description: ""}
         ]} onChange={(new_value) => {
           selected_stat = new_value
           setSelectedStat(selected_stat)
