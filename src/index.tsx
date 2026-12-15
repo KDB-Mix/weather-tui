@@ -5,11 +5,13 @@ import { useState } from "react";
 
 let countryCode = ""
 let city = ""
+let result_place: Record<string, any> = {}
 let weather_data: Record<string, any> = {}
 let weather_data_hourly: Record<string, any> = {}
 let weather_data_hourly_units: Record<string, any> = {}
 let humidity_num = 0
 let selected_stat = 0
+let visibility_color = "#fff"
 
 function App() {
   const [justToUpdate, setJustToUpdate] = useState(0)
@@ -31,9 +33,10 @@ function App() {
   });
 
   function nullifyData(){
+    result_place = {}
     weather_data = {}
     weather_data_hourly = {}
-    setJustToUpdate(1)
+    setJustToUpdate(Math.random())
   }
 
   function render_data(data: Record<string,any>){
@@ -45,8 +48,11 @@ function App() {
     weather_data["visibility"] = data["current"]["visibility"] + " " + data["current_units"]["visibility"]
     weather_data_hourly = structuredClone(data["hourly"])
     weather_data_hourly_units = structuredClone(data["hourly_units"])
-    setDebugText(JSON.stringify(weather_data_hourly))
-    setJustToUpdate(2)
+    if (data["current"]["visibility"] >= 10000) visibility_color = "#fff"
+    else if (data["current"]["visibility"] <= 1000) visibility_color = "#777"
+    else visibility_color = "#bbb"
+    // setDebugText(JSON.stringify(weather_data_hourly))
+    setJustToUpdate(Math.random())
   }
 
   function handle_stats_rendering(){
@@ -116,9 +122,9 @@ function App() {
         }
         return(
           <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
-            <box borderStyle="rounded" padding={1} height={5}>
+            <box borderStyle="rounded" padding={1} height={6} width={20}>
               <text>{"Current: " + weather_data["humidity"]}</text>
-              {renderProgressBar(humidity_num/100, 10, "white")}
+              {renderProgressBar(humidity_num/100, 16, "white")}
             </box>
             <box borderStyle="rounded" padding={1}>
               <text>Per hour:</text>
@@ -135,8 +141,9 @@ function App() {
         }
         return(
           <box marginTop={1} flexDirection="row" flexWrap="wrap" width={100} justifyContent="center">
-            <box borderStyle="rounded" padding={1} height={6} width={14}>
+            <box borderStyle="rounded" padding={1} height={6} width={20}>
               <text>{"Current: " + weather_data["visibility"]}</text>
+              <text fg={visibility_color}>{"█".repeat(16)}</text>
             </box>
             <box borderStyle="rounded" padding={1}>
               <text>Per hour:</text>
@@ -161,7 +168,9 @@ function App() {
           .then((response) => response.json())
           .then((data) => {
             if (!data["results"]) return nullifyData()
-              
+            
+            result_place["city"] = data["results"][0]["name"]
+            result_place["country"] = data["results"][0]["country"]
             const latitude = data["results"][0]["latitude"]
             const longitude = data["results"][0]["longitude"]
             fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m,relative_humidity_2m,wind_direction_10m,visibility,cloud_cover,uv_index&hourly=temperature_2m,wind_speed_10m,relative_humidity_2m,wind_direction_10m,visibility,cloud_cover,uv_index`)
@@ -190,6 +199,7 @@ function App() {
           })
         }}/>
       </box>
+      <text marginTop={1}>{result_place["city"]? `${result_place["city"]} in ${result_place["country"]}`:""}</text>
       <box position="absolute" left={0} top={0}>
         <select width={20} height={100} options={[
           {name: "Temperature", description: ""},
